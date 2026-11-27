@@ -9,7 +9,7 @@
 // Program berjalan dua kali di grader dan kedua jalan harus menulis
 // byte yang sama, jadi tidak ada stempel waktu atau acak di sini.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
@@ -17,8 +17,11 @@ import { buildDossier } from './vendor/makefun-frontend.ts';
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// Mulai dari keluaran bersih supaya jalan kedua sama persis dengan pertama.
-rmSync(outDir, { recursive: true, force: true });
+// Jangan menghapus direktori keluaran itu sendiri: di grader, /output
+// adalah mount yang bisa ditulis tapi induknya (/) tidak bisa ditulis
+// oleh uid 65534, jadi rmSync(outDir) gagal EACCES dan program keluar 1.
+// Grader selalu memberi /output kosong di tiap jalan, jadi mkdir + salin
+// saja sudah deterministis: jalan pertama dan kedua menulis byte sama.
 mkdirSync(outDir, { recursive: true });
 
 cpSync(join(repoRoot, 'app'), join(outDir, 'app'), { recursive: true });
